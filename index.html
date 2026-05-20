@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Expense Tracker</title>
+</head>
+<body>
+
+  <h1>Expense Tracker (&#8377;)</h1>
+  <hr>
+
+  <h3>Summary</h3>
+  <p>Income: <b id="totalIncome">&#8377;0</b></p>
+  <p>Expenses: <b id="totalExpense">&#8377;0</b></p>
+  <p>Balance: <b id="totalBalance">&#8377;0</b></p>
+
+  <hr>
+
+  <h3>Add Entry</h3>
+
+  <label>Type:</label><br>
+  <select id="type">
+    <option value="income">Income</option>
+    <option value="expense">Expense</option>
+  </select><br><br>
+
+  <label>Description:</label><br>
+  <input type="text" id="desc" placeholder="e.g. Rent"><br><br>
+
+  <label>Amount (&#8377;):</label><br>
+  <input type="number" id="amount" placeholder="e.g. 5000" min="0"><br><br>
+
+  <label>Category:</label><br>
+  <select id="category">
+    <option>Food</option>
+    <option>Transport</option>
+    <option>Housing</option>
+    <option>Health</option>
+    <option>Shopping</option>
+    <option>Entertainment</option>
+    <option>Utilities</option>
+    <option>Salary</option>
+    <option>Freelance</option>
+    <option>Other</option>
+  </select><br><br>
+
+  <label>Date:</label><br>
+  <input type="date" id="date"><br><br>
+
+  <button onclick="addEntry()">Add Entry</button>
+  <button onclick="clearAll()">Clear All</button>
+
+  <hr>
+
+  <h3>Entries</h3>
+  <table border="1" cellpadding="6" cellspacing="0">
+    <thead>
+      <tr>
+        <th>Date</th>
+        <th>Type</th>
+        <th>Description</th>
+        <th>Category</th>
+        <th>Amount</th>
+        <th>Delete</th>
+      </tr>
+    </thead>
+    <tbody id="entryTable">
+      <tr><td colspan="6">No entries yet.</td></tr>
+    </tbody>
+  </table>
+
+<script>
+  let entries = JSON.parse(localStorage.getItem('simple_entries') || '[]');
+  document.getElementById('date').value = new Date().toISOString().split('T')[0];
+
+  function fmt(n) {
+    return '\u20B9' + Number(n).toLocaleString('en-IN');
+  }
+
+  function addEntry() {
+    const type = document.getElementById('type').value;
+    const desc = document.getElementById('desc').value.trim();
+    const amount = parseFloat(document.getElementById('amount').value);
+    const category = document.getElementById('category').value;
+    const date = document.getElementById('date').value;
+
+    if (!desc || !amount || amount <= 0 || !date) {
+      alert('Please fill in all fields correctly.');
+      return;
+    }
+
+    entries.unshift({ id: Date.now(), type, desc, amount, category, date });
+    localStorage.setItem('simple_entries', JSON.stringify(entries));
+    document.getElementById('desc').value = '';
+    document.getElementById('amount').value = '';
+    render();
+  }
+
+  function deleteEntry(id) {
+    entries = entries.filter(e => e.id !== id);
+    localStorage.setItem('simple_entries', JSON.stringify(entries));
+    render();
+  }
+
+  function clearAll() {
+    if (confirm('Delete all entries?')) {
+      entries = [];
+      localStorage.removeItem('simple_entries');
+      render();
+    }
+  }
+
+  function render() {
+    const income = entries.filter(e => e.type === 'income').reduce((s, e) => s + e.amount, 0);
+    const expense = entries.filter(e => e.type === 'expense').reduce((s, e) => s + e.amount, 0);
+    const balance = income - expense;
+
+    document.getElementById('totalIncome').textContent = fmt(income);
+    document.getElementById('totalExpense').textContent = fmt(expense);
+    document.getElementById('totalBalance').textContent = fmt(balance);
+
+    const tbody = document.getElementById('entryTable');
+    if (entries.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6">No entries yet.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = entries.map(e =>
+      '<tr>' +
+      '<td>' + e.date + '</td>' +
+      '<td>' + e.type + '</td>' +
+      '<td>' + e.desc + '</td>' +
+      '<td>' + e.category + '</td>' +
+      '<td>' + (e.type === 'income' ? '+' : '-') + fmt(e.amount) + '</td>' +
+      '<td><button onclick="deleteEntry(' + e.id + ')">Delete</button></td>' +
+      '</tr>'
+    ).join('');
+  }
+
+  render();
+</script>
+
+</body>
+</html>
